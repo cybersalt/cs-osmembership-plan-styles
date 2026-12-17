@@ -10,11 +10,14 @@
 
 \defined('_JEXEC') or die;
 
+use Joomla\CMS\Factory;
 use Joomla\CMS\Filter\InputFilter;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
 use Joomla\CMS\Language\Text;
+use Joomla\CMS\Mail\MailHelper;
 use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseInterface;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 
@@ -58,6 +61,11 @@ return new class () implements ServiceProviderInterface {
 
                 private function renderInstallCard(bool $isUpdate): void
                 {
+                    // A command-line install has no page to show a card on, and Uri::root() raises a warning there that Joomla turns into a failed install when Debug System is on.
+                    if (!Factory::getApplication()->isClient('administrator')) {
+                        return;
+                    }
+
                     $bodyKey = $isUpdate
                         ? 'PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_POSTINSTALL_UPDATED'
                         : 'PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_POSTINSTALL_INSTALLED';
@@ -66,7 +74,8 @@ return new class () implements ServiceProviderInterface {
                     $body        = $this->sanitiseInstallHtml(Text::_($bodyKey));
                     $btnSettings = $this->escape(Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_POSTINSTALL_OPEN_SETTINGS'));
                     $btnPlugins  = $this->escape(Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_POSTINSTALL_OPEN_PLUGINS'));
-                    $footer      = $this->sanitiseInstallHtml(Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_POSTINSTALL_FOOTER_BY'));
+                    $footer      = $this->sanitiseInstallHtml(Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_POSTINSTALL_FOOTER_BY'))
+                        . ' &middot; ' . $this->escape($this->supportSentence());
 
                     $base        = Uri::root();
                     $settingsUrl = $this->escape($base . 'administrator/index.php?option=com_plugins&filter_folder=system&filter_search=csosmembershipplanstyles');
@@ -157,6 +166,43 @@ html[data-color-scheme="dark"] .cs-install-card {
     </div>
 </div>
 HTML;
+                }
+
+                /**
+                 * "Questions or problems? Please contact Cybersalt support (email / url)."
+                 * from the plugin's saved Support settings (defaults on a new install).
+                 * The plugin's own classes aren't loadable yet during an install, so
+                 * this reads the row itself.
+                 */
+                private function supportSentence(): string
+                {
+                    $params = [];
+
+                    try {
+                        $db    = Factory::getContainer()->get(DatabaseInterface::class);
+                        $query = $db->getQuery(true)
+                            ->select($db->quoteName('params'))
+                            ->from($db->quoteName('#__extensions'))
+                            ->where($db->quoteName('type') . ' = ' . $db->quote('plugin'))
+                            ->where($db->quoteName('folder') . ' = ' . $db->quote('system'))
+                            ->where($db->quoteName('element') . ' = ' . $db->quote('csosmembershipplanstyles'));
+                        $params = json_decode((string) $db->setQuery($query)->loadResult(), true) ?: [];
+                    } catch (\Throwable $e) {
+                        $params = [];
+                    }
+
+                    $email = trim((string) ($params['support_email'] ?? 'support@cybersalt.com'));
+                    $url   = trim((string) ($params['support_url'] ?? 'https://www.cybersalt.com/services/support-request-form'));
+                    $label = trim(preg_replace('/\p{C}+/u', ' ', (string) ($params['support_label'] ?? 'Cybersalt support')) ?? '');
+                    $label = $label !== '' ? mb_substr($label, 0, 100) : 'Cybersalt support';
+                    $parts = array_filter([
+                        MailHelper::isEmailAddress($email) ? $email : '',
+                        preg_match('#^https?://[^\s"\'<>]+$#i', $url) ? $url : '',
+                    ]);
+
+                    return $parts === []
+                        ? Text::sprintf('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_POSTINSTALL_SUPPORT', $label)
+                        : Text::sprintf('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_POSTINSTALL_SUPPORT_WITH', $label, implode(' / ', $parts));
                 }
 
                 private function escape(string $s): string

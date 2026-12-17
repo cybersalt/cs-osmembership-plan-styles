@@ -16,6 +16,7 @@
     <files>
         <folder plugin="csosmembershipplanstyles">services</folder>
         <folder>src</folder>
+        <filename>integrity.json</filename>
     </files>
 
     <media destination="plg_system_csosmembershipplanstyles" folder="media">
@@ -26,16 +27,48 @@
     <languages>
         <language tag="en-GB">language/en-GB/plg_system_csosmembershipplanstyles.ini</language>
         <language tag="en-GB">language/en-GB/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="cs-CZ">language/cs-CZ/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="cs-CZ">language/cs-CZ/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="de-DE">language/de-DE/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="de-DE">language/de-DE/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="el-GR">language/el-GR/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="el-GR">language/el-GR/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="es-ES">language/es-ES/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="es-ES">language/es-ES/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="fr-FR">language/fr-FR/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="fr-FR">language/fr-FR/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="it-IT">language/it-IT/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="it-IT">language/it-IT/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="ja-JP">language/ja-JP/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="ja-JP">language/ja-JP/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="nb-NO">language/nb-NO/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="nb-NO">language/nb-NO/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="nl-NL">language/nl-NL/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="nl-NL">language/nl-NL/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="nn-NO">language/nn-NO/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="nn-NO">language/nn-NO/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="pl-PL">language/pl-PL/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="pl-PL">language/pl-PL/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="pt-BR">language/pt-BR/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="pt-BR">language/pt-BR/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="ru-RU">language/ru-RU/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="ru-RU">language/ru-RU/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="sv-SE">language/sv-SE/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="sv-SE">language/sv-SE/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="tr-TR">language/tr-TR/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="tr-TR">language/tr-TR/plg_system_csosmembershipplanstyles.sys.ini</language>
+        <language tag="zh-CN">language/zh-CN/plg_system_csosmembershipplanstyles.ini</language>
+        <language tag="zh-CN">language/zh-CN/plg_system_csosmembershipplanstyles.sys.ini</language>
     </languages>
 
-    <changelogurl>https://raw.githubusercontent.com/cybersalt/cs-osmembership-plan-styles/main/CHANGELOG.html</changelogurl>
+    <changelogurl>https://raw.githubusercontent.com/cybersalt/cs-osmembership-plan-styles/main/changelog.xml</changelogurl>
 
     <updateservers>
         <server type="extension" priority="1" name="CS OS Membership Plan Styles">https://raw.githubusercontent.com/cybersalt/cs-osmembership-plan-styles/main/update.xml</server>
     </updateservers>
 
     <config>
-        <fields name="params">
+        <fields name="params" addfieldprefix="Cybersalt\Plugin\System\CsOsMembershipPlanStyles\Field">
             <fieldset name="basic" label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELDSET_BASIC">
                 <field
                     name="plan_intro"
@@ -64,32 +97,138 @@
                     filter="cmd"
                 />
                 <field
+                    name="integrity"
+                    type="integrity"
+                    label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_INTEGRITY_LABEL"
+                    lists="plugins/system/csosmembershipplanstyles/integrity.json"
+                />
+            </fieldset>
+            <fieldset name="styling" label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELDSET_STYLING">
+                <field
+                    name="styling_intro"
+                    type="note"
+                    label=""
+                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_NOTE_STYLING"
+                />
+                <field
                     name="inject_css"
                     type="radio"
                     default="1"
                     label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_INJECT_CSS_LABEL"
                     description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_INJECT_CSS_DESC"
                     layout="joomla.form.field.radio.switcher"
+                    filter="integer"
                 >
                     <option value="0">JNO</option>
                     <option value="1">JYES</option>
                 </field>
                 <field
+                    name="text_color"
+                    type="color"
+                    default=""
+                    format="hex"
+                    validate="color"
+                    label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_TEXT_COLOR_LABEL"
+                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_TEXT_COLOR_DESC"
+                />
+                <field
+                    name="background_color"
+                    type="color"
+                    default=""
+                    format="hex"
+                    validate="color"
+                    label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_BACKGROUND_COLOR_LABEL"
+                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_BACKGROUND_COLOR_DESC"
+                />
+                <field
+                    name="text_decoration"
+                    type="list"
+                    default=""
+                    validate="options"
+                    label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_TEXT_DECORATION_LABEL"
+                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_TEXT_DECORATION_DESC"
+                >
+                    <option value="">PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_OPTION_TEMPLATE_DEFAULT</option>
+                    <option value="underline">PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_OPTION_UNDERLINE</option>
+                    <option value="none">PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_OPTION_NO_UNDERLINE</option>
+                </field>
+                <field
+                    name="font_style"
+                    type="list"
+                    default=""
+                    validate="options"
+                    label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_FONT_STYLE_LABEL"
+                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_FONT_STYLE_DESC"
+                >
+                    <option value="">PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_OPTION_TEMPLATE_DEFAULT</option>
+                    <option value="italic">PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_OPTION_ITALIC</option>
+                </field>
+                <field
+                    name="padding"
+                    type="number"
+                    default=""
+                    min="0"
+                    max="2"
+                    step="0.05"
+                    filter="string"
+                    label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_PADDING_LABEL"
+                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_PADDING_DESC"
+                />
+                <field
+                    name="border_radius"
+                    type="number"
+                    default=""
+                    min="0"
+                    max="50"
+                    step="1"
+                    filter="string"
+                    label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_BORDER_RADIUS_LABEL"
+                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_BORDER_RADIUS_DESC"
+                />
+                <field
                     name="custom_css"
                     type="textarea"
-                    rows="6"
+                    rows="8"
                     default=""
+                    filter="raw"
+                    class="font-monospace"
                     label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_CUSTOM_CSS_LABEL"
                     description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_CUSTOM_CSS_DESC"
-                    filter="raw"
                 />
             </fieldset>
             <fieldset name="support" label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELDSET_SUPPORT">
                 <field
-                    name="support_note"
-                    type="note"
+                    name="support_email"
+                    type="email"
+                    default="support@cybersalt.com"
+                    validate="email"
+                    filter="string"
+                    label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_SUPPORT_EMAIL_LABEL"
+                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_SUPPORT_EMAIL_DESC"
+                />
+                <field
+                    name="support_url"
+                    type="url"
+                    default="https://www.cybersalt.com/services/support-request-form"
+                    validate="url"
+                    schemes="http,https"
+                    filter="url"
+                    label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_SUPPORT_URL_LABEL"
+                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_SUPPORT_URL_DESC"
+                />
+                <field
+                    name="support_label"
+                    type="text"
+                    default="Cybersalt support"
+                    maxlength="100"
+                    filter="string"
+                    label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_SUPPORT_LABEL_LABEL"
+                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_SUPPORT_LABEL_DESC"
+                />
+                <field
+                    name="supportform"
+                    type="supportform"
                     label=""
-                    description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_NOTE_SUPPORT"
                 />
             </fieldset>
         </fields>

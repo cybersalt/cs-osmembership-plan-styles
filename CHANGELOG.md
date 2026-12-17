@@ -4,6 +4,30 @@ All notable changes to **cs-osmembership-plan-styles** are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/), and this project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### 🚀 New
+- **Styling tab.** Quick options for the highlighted links: text colour, background colour, underline, italic, padding and rounded corners. Every option is empty by default, so the template's own look stays until you set one. "Inject Default Stylesheet" is now "Make Links Bold" on this tab (same setting, still on by default).
+- **Support tab with a message form.** Send a bug report, question or idea to support from the plugin's settings. Site details (site address, plugin, OS Membership, Joomla and PHP versions, number of highlighted plans) go along and are listed on the screen. If the site's mail fails, the text is shown so you can copy it. Support email, support page and support name are settings, and "contact support" messages use them.
+- **File check.** The Basic tab shows whether every file of the plugin installed completely (Joomla doesn't roll back a failed update).
+- **17 languages.** Czech, Dutch, French, German, Greek, Italian, Japanese, Norwegian (Bokmål and Nynorsk), Polish, Portuguese (Brazil), Russian, Spanish, Swedish, Turkish and Chinese (Simplified) join English.
+- **Changelog button.** Joomla's Changelog buttons (Extensions and Update screens) and mySites.guru now show this plugin's release notes.
+
+### 🔧 Improvements
+- The stylesheet and the Custom CSS now load through Joomla's Web Asset Manager: the plugin's own stylesheet first, then your options and Custom CSS, so they always win. Before, a `<style>` block was pushed into the page by text replacement, and `media/css/plugin.css` was never loaded.
+- Custom CSS now applies even with "Make Links Bold" off. Before, turning off the default stylesheet also dropped the Custom CSS.
+- The Custom CSS help explains how to give dark mode its own look.
+- A CSS class that starts with a digit (not a valid selector) falls back to the default class.
+
+### 🐛 Fixes
+- Installing from the command line (`php cli/joomla.php extension:install`) no longer fails when Debug System is on. The install message is shown only in the administrator.
+
+### 🔍 Security
+- Custom CSS is made safe by escaping `<` where it is printed, the Joomla-Brain standard, instead of removing two patterns.
+
+### 📦 Build
+- `build.ps1` builds the zip (with `integrity.json`); CI checks PHP syntax on 8.1, 8.3 and 8.4, the manifest, and that every language has every string; Joomla-Brain is a submodule (`.joomla-brain`).
+
 ## 🔒 Version 0.1.3 (May 14, 2026)
 
 ### 🔒 Security

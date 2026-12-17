@@ -1,11 +1,12 @@
 /*
- * cs-osmembership-plan-styles — default frontend stylesheet
+ * Cybersalt OS Membership Plan Styles: front-end stylesheet.
  *
- * The plugin injects an inline <style> block at runtime keyed on the CSS class
- * configured in plugin settings. This file ships so the template can load it
- * via Web Asset Manager instead of relying on inline injection, if preferred.
+ * Loaded through Joomla's Web Asset Manager on site pages while plans are
+ * chosen. The plugin adds cs-osm-plan-bold to the highlighted links when
+ * "Make links bold" is on. The Styling tab's options and the Custom CSS are
+ * added after this file as an inline style, so they always win.
  */
 
-.cs-osm-premium-member {
+.cs-osm-plan-bold {
     font-weight: 700;
 }

@@ -35,6 +35,8 @@ The plugin runs once per page render via the `onAfterRender` event, queries the 
 
 ## Installation
 
+Free support is on a best-effort basis. The plugin's Support tab sends a message to Cybersalt with your site details.
+
 1. Download the latest `plg_system_csosmembershipplanstyles_v*.zip` from the [Releases page](https://github.com/cybersalt/cs-osmembership-plan-styles/releases).
 2. In Joomla admin, go to **System → Install → Extensions**, drop the ZIP, install.
 3. After install, click **Open Plugin Settings** on the install card.
@@ -50,8 +52,22 @@ The plugin runs once per page render via the `onAfterRender` event, queries the 
 |---|---|---|
 | **Highlighted Plans** | (empty — plugin no-op) | Multi-select of published OS Membership plans. |
 | **CSS Class** | `cs-osm-premium-member` | The class name added to matching `<a>` tags. Letters, digits, hyphens, underscores only. |
-| **Inject Default Stylesheet** | Yes | When on, a `<style>` block is injected before `</head>` with `font-weight: 700` for the chosen class. Turn off if your template already styles it. |
-| **Custom CSS** | (empty) | Appended to the injected stylesheet. Use it to override the bold, add a colour, style the row, etc. |
+| **File check** | | Shows whether every file of the plugin installed completely. |
+
+**Styling tab.** Every option left empty keeps your template's look.
+
+| Setting | Default | Notes |
+|---|---|---|
+| **Make Links Bold** | Yes | Bolds the highlighted links (adds `cs-osm-plan-bold`, which the plugin's stylesheet makes bold). Turn off if your template already styles the class. |
+| **Text Colour**, **Background Colour** | (empty) | Colours for the highlighted links. |
+| **Underline** | Template default | Underline, or take the underline away. |
+| **Italic** | Template default | |
+| **Padding (em)**, **Rounded Corners (px)** | (empty) | For a badge look with a background colour. |
+| **Custom CSS** | (empty) | Loaded after the options above, so it wins. Use it to style the row, or `@media (prefers-color-scheme: dark) { ... }` for a dark-mode look. |
+
+The plugin's stylesheet (`media/plg_system_csosmembershipplanstyles/css/plugin.css`) and the options + Custom CSS (an inline style that depends on it) load through Joomla's Web Asset Manager on site pages while plans are chosen.
+
+**Support tab.** Support email, support page and support name (used in "contact support" messages), and a form that sends a message to support through the site's mail, with the site details listed on screen.
 
 ### Example custom CSS
 
@@ -85,7 +101,7 @@ To publish a new version: tag a release on GitHub with a ZIP asset named `plg_sy
 2. Aborts early if: backend request, no plan IDs configured, body has no `view=member` substring, no active subscribers on the configured plans.
 3. Queries `#__osmembership_subscribers` for IDs where `plan_id IN (configured)` AND `plan_subscription_status = 1` AND `published = 1` AND `plan_main_record = 1`.
 4. Regex-replaces every `<a href="...view=member&id=N...">` (and `&amp;id=` HTML-encoded variant) where N is a matched ID, adding the configured class to the `class` attribute (or creating one if absent).
-5. Optionally injects a `<style>` block before `</head>` with the default rule plus any custom CSS.
+5. Before that, `onBeforeCompileHead` adds the plugin's stylesheet and the Styling options + Custom CSS through the Web Asset Manager (site pages, plans chosen).
 
 No template files, no component files, no OS Membership files are touched.
 
@@ -96,8 +112,9 @@ No template files, no component files, no OS Membership files are touched.
 - All database access uses prepared statements via Joomla's query builder + `ParameterType::INTEGER` bindings.
 - CSS class name is sanitised to `[A-Za-z0-9_-]+` before being interpolated into the regex or echoed into HTML.
 - Member IDs come from a typed `int` query and are cast to int again before interpolation; there's no path for user input to reach the regex.
-- Custom CSS field is `filter="raw"` because CSS legitimately needs `{` / `}` / `:` etc. — administrators with plugin-edit permission already have HTML/script-injection routes elsewhere in Joomla; this isn't a new attack surface.
-- No file writes, no external HTTP, no exec, no eval.
+- Custom CSS field is `filter="raw"` because CSS legitimately needs `{` / `}` / `:` / `>` etc. Every `<` is escaped to `\00003c ` where it is printed, so nothing can close the `<style>` element. Colour options are only printed when they are hex colours, numbers only within their range.
+- The Support form only works in the administrator, for users who may edit plugins, with Joomla's form token, one message a minute; it sends to the saved support email only.
+- No file writes, no external HTTP, no exec, no eval. The only mail is the Support form's.
 
 Run `security-review` skill before tagging a release.
 
@@ -105,9 +122,9 @@ Run `security-review` skill before tagging a release.
 
 ## Roadmap
 
-- [ ] **v0.2.0** — Translations for the canonical 17-language Cybersalt set.
-- [ ] **v0.3.0** — Optional menu-item-scope picker (limit highlighting to specific Joomla menu items).
-- [ ] **v0.4.0** — Pre-built CSS "preset" picker (Bold / Bold + Colour / Badge / Underline) as an alternative to free-form Custom CSS.
+- [x] Translations for the canonical 17-language Cybersalt set, Styling tab, Support tab, file check (next release).
+- [ ] Optional menu-item-scope picker (limit highlighting to specific Joomla menu items).
+- [ ] Pre-built CSS "preset" picker (Bold / Bold + Colour / Badge / Underline) as an alternative to free-form Custom CSS.
 - [ ] **v1.0.0** — Marked stable when at least three Cybersalt-managed sites have it in production for 30+ days.
 
 ---

@@ -12,24 +12,87 @@ namespace Cybersalt\Plugin\System\CsOsMembershipPlanStyles\Extension;
 
 \defined('_JEXEC') or die;
 
+use Cybersalt\Plugin\System\CsOsMembershipPlanStyles\Helper\SupportHelper;
+use Joomla\CMS\Document\HtmlDocument;
+use Joomla\CMS\Event\Plugin\AjaxEvent;
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Log\Log;
+use Joomla\CMS\Mail\MailerFactoryInterface;
+use Joomla\CMS\Mail\MailHelper;
 use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Session\Session;
 use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Database\ParameterType;
+use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
 
 /**
  * Highlights OS Membership directory entries for members on selected plans by
- * injecting a configurable CSS class onto every `<a>` link to those members.
+ * adding a configurable CSS class to every `<a>` link to those members.
  */
 class CsOsMembershipPlanStyles extends CMSPlugin implements SubscriberInterface
 {
     use DatabaseAwareTrait;
 
+    /**
+     * Web Asset Manager name of the plugin's own stylesheet
+     * (media/plg_system_csosmembershipplanstyles/css/plugin.css).
+     */
+    private const STYLE_ASSET = 'plg_system_csosmembershipplanstyles.plugin';
+
+    /**
+     * Class added next to the configured one when "Make links bold" is on;
+     * plugin.css makes it bold.
+     */
+    private const BOLD_CLASS = 'cs-osm-plan-bold';
+
     public static function getSubscribedEvents(): array
     {
         return [
-            'onAfterRender' => 'onAfterRender',
+            'onBeforeCompileHead' => 'onBeforeCompileHead',
+            'onAfterRender'       => 'onAfterRender',
+            // Support tab message form (SupportformField) posts here via com_ajax.
+            'onAjaxCsosmembershipplanstyles' => 'onAjaxCsosmembershipplanstyles',
         ];
+    }
+
+    /**
+     * Adds the plugin's stylesheet, then the Styling-tab options and the
+     * Custom CSS as an inline style that depends on it (so it loads after it
+     * and wins), through the Web Asset Manager.
+     */
+    public function onBeforeCompileHead(): void
+    {
+        $app = $this->getApplication();
+
+        if (!$app->isClient('site') || $this->getConfiguredPlanIds() === []) {
+            return;
+        }
+
+        $document = $app->getDocument();
+
+        if (!$document instanceof HtmlDocument) {
+            return;
+        }
+
+        $inline = $this->buildInlineCss($this->getSanitisedClassName());
+
+        if (!$this->boldIsOn() && $inline === '') {
+            return;
+        }
+
+        $wa = $document->getWebAssetManager();
+
+        if (!$wa->assetExists('style', self::STYLE_ASSET)) {
+            $wa->registerStyle(self::STYLE_ASSET, 'plg_system_csosmembershipplanstyles/plugin.css', ['version' => 'auto']);
+        }
+
+        $wa->useStyle(self::STYLE_ASSET);
+
+        if ($inline !== '') {
+            $wa->addInlineStyle($inline, ['name' => self::STYLE_ASSET . '.custom'], [], [self::STYLE_ASSET]);
+        }
     }
 
     public function onAfterRender(): void
@@ -58,14 +121,146 @@ class CsOsMembershipPlanStyles extends CMSPlugin implements SubscriberInterface
             return;
         }
 
-        $className = $this->getSanitisedClassName();
-        $body      = $this->addClassToMemberLinks($body, $memberIds, $className);
+        $classes = [$this->getSanitisedClassName()];
 
-        if ((int) $this->params->get('inject_css', 1) === 1) {
-            $body = $this->injectStylesheet($body, $className);
+        if ($this->boldIsOn()) {
+            $classes[] = self::BOLD_CLASS;
         }
 
-        $app->setBody($body);
+        $app->setBody($this->addClassesToMemberLinks($body, $memberIds, $classes));
+    }
+
+    /**
+     * Sends the Support tab's message to the saved support email through
+     * Joomla's mailer. Administrator only, form token required, and only for
+     * users who may edit plugin settings. Returns ['ok', 'message', 'copy'];
+     * when the site's mail fails, 'copy' holds the full text so the user can
+     * send it some other way.
+     */
+    public function onAjaxCsosmembershipplanstyles(Event $event): void
+    {
+        $result = $this->handleSupportMessage();
+
+        if ($event instanceof AjaxEvent) {
+            $event->addResult($result);
+        }
+    }
+
+    /**
+     * @return array{ok: bool, message: string, copy: string}
+     */
+    private function handleSupportMessage(): array
+    {
+        $this->loadLanguage();
+
+        $app    = $this->getApplication();
+        $params = SupportHelper::getParams();
+        $fail   = static fn (string $message, string $copy = ''): array => ['ok' => false, 'message' => $message, 'copy' => $copy];
+
+        if ($app === null || !$app->isClient('administrator')) {
+            return $fail(Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_ERR_ACCESS'));
+        }
+
+        $user = $app->getIdentity();
+
+        if (!$user || $user->guest || !$user->authorise('core.edit', 'com_plugins')) {
+            return $fail(Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_ERR_ACCESS'));
+        }
+
+        if (strtoupper($app->getInput()->getMethod()) !== 'POST' || !Session::checkToken('post')) {
+            return $fail(Text::_('JINVALID_TOKEN_NOTICE'));
+        }
+
+        $input   = $app->getInput()->post;
+        $type    = (string) $input->getCmd('type', 'other');
+        $type    = \in_array($type, SupportHelper::MESSAGE_TYPES, true) ? $type : 'other';
+        $subject = $this->cleanLine((string) $input->getString('subject', ''), 150);
+        $message = trim(str_replace("\r\n", "\n", (string) $input->getRaw('message', '')));
+        $message = mb_substr(preg_replace('/[^\P{C}\n\t]/u', '', $message) ?? '', 0, 20000);
+        $replyTo = trim((string) $input->getString('reply_to', ''));
+
+        if ($subject === '' || $message === '' || !MailHelper::isEmailAddress($replyTo)) {
+            return $fail(Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_ERR_FIELDS'));
+        }
+
+        $to = SupportHelper::getSupportEmail($params);
+
+        if ($to === '') {
+            return $fail(Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_ERR_NO_RECIPIENT'));
+        }
+
+        // One message a minute per session, so a double click or a stuck
+        // key can't flood the support inbox.
+        $session = $app->getSession();
+        $last    = (int) $session->get('plg_system_csosmembershipplanstyles.support_sent', 0);
+
+        if ($last > 0 && time() - $last < 60) {
+            return $fail(Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_ERR_WAIT'));
+        }
+
+        $name        = $this->cleanLine((string) $user->name, 100);
+        $typeLabel   = Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_TYPE_' . strtoupper($type));
+        $mailSubject = Text::sprintf('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_MAIL_SUBJECT', $typeLabel, $subject);
+
+        $lines = [
+            Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_TYPE_LABEL') . ': ' . $typeLabel,
+            Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_REPLYTO_LABEL') . ': ' . $name . ' <' . $replyTo . '>',
+            '',
+            $message,
+            '',
+            '-- ',
+            Text::_('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_DETAILS_HEADING'),
+        ];
+
+        foreach (SupportHelper::getDetails($params) as $label => $value) {
+            $lines[] = $label . ': ' . $value;
+        }
+
+        $body = implode("\n", $lines);
+        $copy = 'To: ' . $to . "\n" . 'Subject: ' . $mailSubject . "\n\n" . $body;
+
+        try {
+            $mailer = Factory::getContainer()->get(MailerFactoryInterface::class)->createMailer();
+            $mailer->isHtml(false);
+            $mailer->addRecipient($to);
+            $mailer->addReplyTo($replyTo, $name);
+            $mailer->setSubject($mailSubject);
+            $mailer->setBody($body);
+            $sent = $mailer->Send();
+        } catch (\Throwable $e) {
+            Log::add('csosmembershipplanstyles: support message not sent: ' . $e->getMessage(), Log::WARNING, 'plg_system_csosmembershipplanstyles');
+            $sent = false;
+        }
+
+        if ($sent !== true) {
+            return $fail(
+                Text::sprintf('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_ERR_SEND', $to) . ' ' . SupportHelper::getContactSentence($params),
+                $copy
+            );
+        }
+
+        $session->set('plg_system_csosmembershipplanstyles.support_sent', time());
+
+        return ['ok' => true, 'message' => Text::sprintf('PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_SUPPORT_SENT', $to, $replyTo), 'copy' => ''];
+    }
+
+    /**
+     * One line of plain text: no control characters (so no header breaks),
+     * trimmed and cut to $max characters.
+     */
+    private function cleanLine(string $value, int $max): string
+    {
+        $value = preg_replace('/\p{C}+/u', ' ', $value) ?? '';
+
+        return mb_substr(trim(preg_replace('/\s+/u', ' ', $value) ?? ''), 0, $max);
+    }
+
+    /**
+     * "Make links bold" (saved as inject_css, on by default).
+     */
+    private function boldIsOn(): bool
+    {
+        return (int) $this->params->get('inject_css', 1) === 1;
     }
 
     /**
@@ -75,8 +270,12 @@ class CsOsMembershipPlanStyles extends CMSPlugin implements SubscriberInterface
     {
         $raw = $this->params->get('premium_plan_ids', []);
 
-        if (!is_array($raw)) {
-            $raw = $raw === '' || $raw === null ? [] : [$raw];
+        if (\is_object($raw)) {
+            $raw = (array) $raw;
+        }
+
+        if (!\is_array($raw)) {
+            $raw = $raw === '' || $raw === null ? [] : explode(',', (string) $raw);
         }
 
         $ids = [];
@@ -125,10 +324,11 @@ class CsOsMembershipPlanStyles extends CMSPlugin implements SubscriberInterface
     {
         $raw = trim((string) $this->params->get('css_class', 'cs-osm-premium-member'));
 
-        // Keep only characters that are valid in a CSS class identifier.
+        // Keep only characters that are valid in a CSS class identifier, and
+        // don't let it start with a digit (".1abc" is not a valid selector).
         $clean = preg_replace('/[^A-Za-z0-9_\-]/', '', $raw);
 
-        if ($clean === '' || $clean === null) {
+        if ($clean === '' || $clean === null || preg_match('/^(?:\d|-\d|--)/', $clean)) {
             return 'cs-osm-premium-member';
         }
 
@@ -136,9 +336,9 @@ class CsOsMembershipPlanStyles extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * Inject the class name onto every `<a href="...view=member&id=N...">` for matching N.
+     * Add the classes to every `<a href="...view=member&id=N...">` for matching N.
      */
-    private function addClassToMemberLinks(string $body, array $memberIds, string $className): string
+    private function addClassesToMemberLinks(string $body, array $memberIds, array $classes): string
     {
         if ($memberIds === []) {
             return $body;
@@ -149,18 +349,20 @@ class CsOsMembershipPlanStyles extends CMSPlugin implements SubscriberInterface
 
         $result = preg_replace_callback(
             $pattern,
-            function (array $match) use ($className): string {
+            function (array $match) use ($classes): string {
                 $attrs = $match[1];
 
                 if (preg_match('/\bclass\s*=\s*"([^"]*)"/i', $attrs)) {
                     $attrs = preg_replace_callback(
                         '/\bclass\s*=\s*"([^"]*)"/i',
-                        function (array $cm) use ($className): string {
+                        function (array $cm) use ($classes): string {
                             $existing = trim($cm[1]);
                             $tokens   = $existing === '' ? [] : preg_split('/\s+/', $existing);
 
-                            if (!in_array($className, $tokens, true)) {
-                                $tokens[] = $className;
+                            foreach ($classes as $className) {
+                                if (!\in_array($className, $tokens, true)) {
+                                    $tokens[] = $className;
+                                }
                             }
 
                             return 'class="' . implode(' ', $tokens) . '"';
@@ -168,7 +370,7 @@ class CsOsMembershipPlanStyles extends CMSPlugin implements SubscriberInterface
                         $attrs
                     );
                 } else {
-                    $attrs .= ' class="' . $className . '"';
+                    $attrs .= ' class="' . implode(' ', $classes) . '"';
                 }
 
                 return '<a' . $attrs . '>';
@@ -180,38 +382,94 @@ class CsOsMembershipPlanStyles extends CMSPlugin implements SubscriberInterface
     }
 
     /**
-     * Inject a `<style>` block into the document head with the default bold rule
-     * plus any admin-provided custom CSS.
+     * The Styling tab's options that are set, as one rule for the class,
+     * followed by the Custom CSS. Empty options print nothing, so the
+     * template's own look stays in charge until an option is set.
      */
-    private function injectStylesheet(string $body, string $className): string
+    private function buildInlineCss(string $className): string
     {
-        $customCss  = (string) $this->params->get('custom_css', '');
-        $defaultCss = '.' . $className . ' { font-weight: 700; }';
+        $rules = [];
 
-        if ($customCss !== '') {
-            // Defense in depth: prevent admin-supplied CSS from closing the
-            // <style> tag or sneaking a <script> open. Admins with plugin-edit
-            // permission are trusted, but a typo or copy-paste from a hostile
-            // snippet shouldn't escalate to script execution.
-            $customCss = preg_replace(
-                ['#</\s*style#i', '#<\s*script#i'],
-                ['<\\/style', '<\\/script'],
-                $customCss
-            ) ?? '';
+        $color = $this->hexColour('text_color');
+        $bg    = $this->hexColour('background_color');
+
+        if ($color !== '') {
+            $rules[] = 'color: ' . $color;
         }
 
-        $css = $defaultCss;
-
-        if ($customCss !== '') {
-            $css .= "\n" . $customCss;
+        if ($bg !== '') {
+            $rules[] = 'background-color: ' . $bg;
         }
 
-        $style = '<style id="cs-osmembership-plan-styles">' . "\n" . $css . "\n" . '</style>';
+        $decoration = (string) $this->params->get('text_decoration', '');
 
-        if (stripos($body, '</head>') !== false) {
-            return preg_replace('/<\/head>/i', $style . "\n</head>", $body, 1) ?? $body;
+        if (\in_array($decoration, ['underline', 'none'], true)) {
+            $rules[] = 'text-decoration: ' . $decoration;
         }
 
-        return $style . $body;
+        if ((string) $this->params->get('font_style', '') === 'italic') {
+            $rules[] = 'font-style: italic';
+        }
+
+        $padding = $this->number('padding', 0, 2);
+
+        if ($padding !== null) {
+            $rules[] = 'padding: ' . $padding . 'em';
+        }
+
+        $radius = $this->number('border_radius', 0, 50);
+
+        if ($radius !== null) {
+            $rules[] = 'border-radius: ' . $radius . 'px';
+        }
+
+        $css = $rules === [] ? '' : '.' . $className . ' { ' . implode('; ', $rules) . '; }';
+
+        $custom = trim((string) $this->params->get('custom_css', ''));
+
+        if ($custom !== '') {
+            // Every way out of a <style> element starts with "<", so escaping
+            // that one character is enough (Joomla-Brain wishlist, Styling +
+            // Custom CSS). ">" stays: it is the child combinator.
+            $custom = str_replace('<', '\00003c ', $custom);
+            $css   .= ($css === '' ? '' : "\n") . $custom;
+        }
+
+        return $css;
+    }
+
+    /**
+     * A colour option as #rgb / #rrggbb (/ with alpha), or '' when unset or not a colour.
+     */
+    private function hexColour(string $name): string
+    {
+        $value = trim((string) $this->params->get($name, ''));
+
+        return preg_match('/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $value) ? $value : '';
+    }
+
+    /**
+     * A number option within [$min, $max] as a short string, or null when unset or out of range.
+     */
+    private function number(string $name, float $min, float $max): ?string
+    {
+        $value = trim((string) $this->params->get($name, ''));
+
+        if ($value === '' || !is_numeric($value)) {
+            return null;
+        }
+
+        $number = (float) $value;
+
+        if ($number < $min || $number > $max) {
+            return null;
+        }
+
+        return $this->trimNumber($number);
+    }
+
+    private function trimNumber(float $number): string
+    {
+        return rtrim(rtrim(number_format($number, 3, '.', ''), '0'), '.');
     }
 }

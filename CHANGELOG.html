@@ -2,6 +2,42 @@
     <h1>Changelog - Cybersalt OS Membership Plan Styles</h1>
 
     <div class="version">
+        <h2>Unreleased</h2>
+
+        <h3>🚀 New</h3>
+        <ul>
+            <li><strong>Styling tab.</strong> Quick options for the highlighted links: text colour, background colour, underline, italic, padding and rounded corners. Every option is empty by default, so the template's own look stays until you set one. "Inject Default Stylesheet" is now "Make Links Bold" on this tab (same setting, still on by default).</li>
+            <li><strong>Support tab with a message form.</strong> Send a bug report, question or idea to support from the plugin's settings. Site details (site address, plugin, OS Membership, Joomla and PHP versions, number of highlighted plans) go along and are listed on the screen. If the site's mail fails, the text is shown so you can copy it. Support email, support page and support name are settings, and "contact support" messages use them.</li>
+            <li><strong>File check.</strong> The Basic tab shows whether every file of the plugin installed completely (Joomla doesn't roll back a failed update).</li>
+            <li><strong>17 languages.</strong> Czech, Dutch, French, German, Greek, Italian, Japanese, Norwegian (Bokmål and Nynorsk), Polish, Portuguese (Brazil), Russian, Spanish, Swedish, Turkish and Chinese (Simplified) join English.</li>
+            <li><strong>Changelog button.</strong> Joomla's Changelog buttons (Extensions and Update screens) and mySites.guru now show this plugin's release notes.</li>
+        </ul>
+
+        <h3>🔧 Improvements</h3>
+        <ul>
+            <li>The stylesheet and the Custom CSS now load through Joomla's Web Asset Manager: the plugin's own stylesheet first, then your options and Custom CSS, so they always win. Before, a <code>&lt;style&gt;</code> block was pushed into the page by text replacement, and <code>media/css/plugin.css</code> was never loaded.</li>
+            <li>Custom CSS now applies even with "Make Links Bold" off. Before, turning off the default stylesheet also dropped the Custom CSS.</li>
+            <li>The Custom CSS help explains how to give dark mode its own look.</li>
+            <li>A CSS class that starts with a digit (not a valid selector) falls back to the default class.</li>
+        </ul>
+
+        <h3>🐛 Fixes</h3>
+        <ul>
+            <li>Installing from the command line (<code>php cli/joomla.php extension:install</code>) no longer fails when Debug System is on. The install message is shown only in the administrator.</li>
+        </ul>
+
+        <h3>🔍 Security</h3>
+        <ul>
+            <li>Custom CSS is made safe by escaping <code>&lt;</code> where it is printed, the Joomla-Brain standard, instead of removing two patterns.</li>
+        </ul>
+
+        <h3>📦 Build</h3>
+        <ul>
+            <li><code>build.ps1</code> builds the zip (with <code>integrity.json</code>); CI checks PHP syntax on 8.1, 8.3 and 8.4, the manifest, and that every language has every string; Joomla-Brain is a submodule (<code>.joomla-brain</code>).</li>
+        </ul>
+    </div>
+
+    <div class="version">
         <h2>🔒 Version 0.1.3 <span class="version-badge">May 14, 2026</span></h2>
 
         <h3>🔒 Security</h3>
