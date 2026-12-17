@@ -13,3 +13,6 @@ dist/
 
 # Claude
 .claude/
+
+# Written by build.ps1 (Joomla-Brain tools/integrity)
+integrity.json
