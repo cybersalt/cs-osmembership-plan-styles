@@ -7,7 +7,7 @@
     <license>GNU General Public License version 2 or later</license>
     <authorEmail>support@cybersalt.com</authorEmail>
     <authorUrl>https://www.cybersalt.com</authorUrl>
-    <version>0.1.3</version>
+    <version>0.2.0</version>
     <description>PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_XML_DESCRIPTION</description>
     <namespace path="src">Cybersalt\Plugin\System\CsOsMembershipPlanStyles</namespace>
 
@@ -64,7 +64,7 @@
     <changelogurl>https://raw.githubusercontent.com/cybersalt/cs-osmembership-plan-styles/main/changelog.xml</changelogurl>
 
     <updateservers>
-        <server type="extension" priority="1" name="CS OS Membership Plan Styles">https://raw.githubusercontent.com/cybersalt/cs-osmembership-plan-styles/main/update.xml</server>
+        <server type="extension" priority="1" name="Cybersalt OS Membership Plan Styles">https://raw.githubusercontent.com/cybersalt/cs-osmembership-plan-styles/main/update.xml</server>
     </updateservers>
 
     <config>
@@ -116,7 +116,7 @@
                     default="1"
                     label="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_INJECT_CSS_LABEL"
                     description="PLG_SYSTEM_CSOSMEMBERSHIPPLANSTYLES_FIELD_INJECT_CSS_DESC"
-                    layout="joomla.form.field.radio.switcher"
+                    class="btn-group btn-group-yesno"
                     filter="integer"
                 >
                     <option value="0">JNO</option>

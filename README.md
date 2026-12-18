@@ -42,7 +42,7 @@ Free support is on a best-effort basis. The plugin's Support tab sends a message
 3. After install, click **Open Plugin Settings** on the install card.
 4. Pick the OS Membership plan(s) to highlight from the **Highlighted Plans** dropdown.
 5. Save.
-6. Enable the plugin: **System → Plugins**, find "System - CS OS Membership Plan Styles", toggle it on.
+6. Enable the plugin: **System → Plugins**, find "System - Cybersalt OS Membership Plan Styles", toggle it on.
 
 ---
 
@@ -122,7 +122,7 @@ Run `security-review` skill before tagging a release.
 
 ## Roadmap
 
-- [x] Translations for the canonical 17-language Cybersalt set, Styling tab, Support tab, file check (next release).
+- [x] Translations for the canonical 17-language Cybersalt set, Styling tab, Support tab, file check (0.2.0).
 - [ ] Optional menu-item-scope picker (limit highlighting to specific Joomla menu items).
 - [ ] Pre-built CSS "preset" picker (Bold / Bold + Colour / Badge / Underline) as an alternative to free-form Custom CSS.
 - [ ] **v1.0.0** — Marked stable when at least three Cybersalt-managed sites have it in production for 30+ days.

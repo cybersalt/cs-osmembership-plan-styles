@@ -5,6 +5,29 @@
     <changelog>
         <element>csosmembershipplanstyles</element>
         <type>plugin</type>
+        <version>0.2.0</version>
+        <addition>
+            <item><![CDATA[Styling tab: text colour, background colour, underline, italic, padding and rounded corners for the highlighted links.]]></item>
+            <item><![CDATA[Support tab with a message form that sends your site details to support.]]></item>
+            <item><![CDATA[File check on the Plugin tab shows whether every plugin file installed.]]></item>
+            <item><![CDATA[17 languages.]]></item>
+            <item><![CDATA[Joomla's Changelog button now shows this plugin's release notes.]]></item>
+        </addition>
+        <change>
+            <item><![CDATA["Inject Default Stylesheet" is now "Make Links Bold" on the Styling tab (same setting).]]></item>
+            <item><![CDATA[The stylesheet and Custom CSS load through Joomla's Web Asset Manager, and Custom CSS now applies even with Make Links Bold off.]]></item>
+            <item><![CDATA[The Make Links Bold switch is now a green Yes / red No button.]]></item>
+        </change>
+        <fix>
+            <item><![CDATA[Installing from the command line no longer fails when Debug System is on.]]></item>
+        </fix>
+        <security>
+            <item><![CDATA[Custom CSS is made safe more thoroughly when it is printed.]]></item>
+        </security>
+    </changelog>
+    <changelog>
+        <element>csosmembershipplanstyles</element>
+        <type>plugin</type>
         <version>0.1.3</version>
         <security>
             <item><![CDATA[The install message only allows safe formatting and links, so a changed language file can't add scripts to it.]]></item>

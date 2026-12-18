@@ -4,12 +4,12 @@ All notable changes to **cs-osmembership-plan-styles** are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/), and this project uses [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 🚀 Version 0.2.0 (December 18, 2026)
 
 ### 🚀 New
 - **Styling tab.** Quick options for the highlighted links: text colour, background colour, underline, italic, padding and rounded corners. Every option is empty by default, so the template's own look stays until you set one. "Inject Default Stylesheet" is now "Make Links Bold" on this tab (same setting, still on by default).
 - **Support tab with a message form.** Send a bug report, question or idea to support from the plugin's settings. Site details (site address, plugin, OS Membership, Joomla and PHP versions, number of highlighted plans) go along and are listed on the screen. If the site's mail fails, the text is shown so you can copy it. Support email, support page and support name are settings, and "contact support" messages use them.
-- **File check.** The Basic tab shows whether every file of the plugin installed completely (Joomla doesn't roll back a failed update).
+- **File check.** The Plugin tab shows whether every file of the plugin installed completely (Joomla doesn't roll back a failed update).
 - **17 languages.** Czech, Dutch, French, German, Greek, Italian, Japanese, Norwegian (Bokmål and Nynorsk), Polish, Portuguese (Brazil), Russian, Spanish, Swedish, Turkish and Chinese (Simplified) join English.
 - **Changelog button.** Joomla's Changelog buttons (Extensions and Update screens) and mySites.guru now show this plugin's release notes.
 
@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/), and this pro
 - Custom CSS now applies even with "Make Links Bold" off. Before, turning off the default stylesheet also dropped the Custom CSS.
 - The Custom CSS help explains how to give dark mode its own look.
 - A CSS class that starts with a digit (not a valid selector) falls back to the default class.
+- The Make Links Bold switch is now a green Yes / red No button, like the other Cybersalt plugins.
 
 ### 🐛 Fixes
 - Installing from the command line (`php cli/joomla.php extension:install`) no longer fails when Debug System is on. The install message is shown only in the administrator.
