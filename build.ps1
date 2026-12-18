@@ -83,6 +83,15 @@ try {
     Pop-Location
 }
 
+
+# Both changelogs ride along at the root of the zip (Joomla-Brain: every release zip carries them).
+foreach ($file in 'CHANGELOG.md', 'CHANGELOG.html') {
+    $path = Join-Path $root $file
+    if (-not (Test-Path $path)) { throw "$file is missing; the zip must carry it." }
+    & $sevenZip a -tzip -mx=9 $zip $path | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "7-Zip failed on $file ($LASTEXITCODE)." }
+}
+
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 Write-Host "Built $zip"
 Write-Host "  $((Get-Item $zip).Length) bytes, sha256 $hash"
